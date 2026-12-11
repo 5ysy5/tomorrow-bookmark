@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>给明天夹一枚书签</title>
+<link rel="icon" href="sakura-cat.png">
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --desk: #fffaf385;
+    --bar: #fffaf3f2;
+    --ink: #59463f;
+    --line: #7754432e;
+    --handle: #f9e2df;
+    --paper: #fffaf2;
+    --letter: "STKaiti", "KaiTi", "Kaiti SC", serif;
+  }
+  :root[data-theme="dark"] {
+    --desk: #242836dd;
+    --bar: #272b39f5;
+    --ink: #f8e8dd;
+    --line: #e6d6d02e;
+    --handle: #535161;
+    --paper: #f1e9dc;
+  }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: 14px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+    background: linear-gradient(var(--desk), var(--desk)),
+                url("spring-trellis.png") center / cover fixed;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  button:focus-visible { outline: 3px solid #819cb6; outline-offset: 3px; }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 62px;
+    padding: 8px clamp(14px, 4vw, 48px);
+    background: var(--bar);
+    border-bottom: 1px solid var(--line);
+  }
+  #toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: 600 19px var(--letter);
+    letter-spacing: 1px;
+    padding: 3px 8px 3px 2px;
+  }
+  #toggle:hover { background: var(--handle); }
+  #toggle img { width: 32px; height: 32px; }
+  #theme {
+    font-size: 13px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+  }
+  #theme:hover { background: var(--handle); }
+  main {
+    min-height: calc(100svh - 62px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    padding: 48px 22px;
+  }
+  .note {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 548px);
+    color: #504039;
+    filter: drop-shadow(0 12px 18px #583e3426);
+  }
+  .note::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 8px -3px -5px 4px;
+    background: #edd1ce;
+    border: 1px solid #ad858449;
+    transform: rotate(1.5deg);
+    border-radius: 6px 5px 12px 5px;
+  }
+  .note::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -14px;
+    transform: translateX(-50%) rotate(-4deg);
+    width: 117px;
+    height: 31px;
+    background:
+      repeating-linear-gradient(0deg, #7396ba3b 0 7px, transparent 7px 14px),
+      repeating-linear-gradient(90deg, #7396ba50 0 7px, transparent 7px 14px),
+      #fcf8efdb;
+    clip-path: polygon(1% 1%, 100% 0, 98% 18%, 100% 36%, 98% 55%, 100% 76%,
+                       98% 100%, 0 99%, 2% 79%, 0 63%, 2% 42%, 0 23%);
+  }
+  article {
+    background: var(--paper);
+    border: 1px solid #9d7a6336;
+    overflow: hidden;
+    border-radius: 5px 6px 14px 5px;
+    box-shadow: 0 2px 6px #7555471c;
+  }
+  .scene {
+    width: 100%;
+    display: block;
+    mask-image: linear-gradient(black 80%, transparent);
+  }
+  [data-theme="dark"] .scene { filter: brightness(.93); }
+  .content { padding: 0 clamp(18px, 5vw, 34px) 26px; }
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+  h1 {
+    margin: 0;
+    font: 600 29px/1.4 var(--letter);
+    letter-spacing: 2px;
+    background: linear-gradient(transparent 64%, #f5c6c478 64% 88%, transparent 88%);
+  }
+  time { color: #826f67; font-size: 12px; }
+  dl {
+    margin: 17px 0 20px;
+    font: 18px/1.6 var(--letter);
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 3.9em 1fr;
+    align-items: baseline;
+    padding: 9px 0;
+    border-bottom: 1px dashed #cdbbae;
+  }
+  dt { font-weight: bold; color: #677660; }
+  dl div:nth-child(2) dt { color: #9c565e; }
+  dl div:last-child dt { color: #516d89; }
+  dd { margin: 0; text-wrap: balance; }
+  [hidden] { display: none !important; }
+  h1, dd, p, output, time { overflow-wrap: anywhere; min-width: 0; }
+  h1 { font-size: 25px; }
+  dd, #report { text-wrap: pretty; }
+  .status { display: flex; align-items: center; gap: 10px; margin: -12px 0 10px; position: relative; }
+  .cat {
+    width: 72px;
+    height: 72px;
+    flex: none;
+    background: var(--cats, url("cat-states.png")) 0 0 / 200% 200% no-repeat;
+  }
+  #toggle .cat { width: 34px; height: 34px; }
+  [data-phase="saved"] .cat { background: var(--sleep, url("sakura-cat.png")) center / contain no-repeat; }
+  [data-phase="done"] .cat { background-position: 100% 0; }
+  [data-phase="blocked"] .cat, [data-phase="stale"] .cat { background-position: 0 100%; }
+  [data-phase="running"] .cat { background-position: 100% 100%; }
+  #caption { margin: 0; font: bold 18px var(--letter); color: #7b504f; }
+  #hint, #feedback, #sample { font-size: 13px; color: #72534b; }
+  #hint { margin: 4px 0 0; }
+  .actions, #states { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions button, #states button {
+    padding: 8px 14px;
+    background: #f6e5e2;
+    border: 1px solid #9956562e;
+  }
+  .actions button.primary { background: #dfe9f5; color: #314d6a; margin-left: auto; }
+  #smart { background: #e4ecde; color: #40563b; }
+  #versions { background: transparent; border-color: #bda89c; }
+  #history h2 { margin: 10px 0; font: bold 22px var(--letter); }
+  #history p, #explanation { color: #72534b; font-size: 14px; }
+  #explanation { padding: 12px; background: #e7ede4; border-radius: 8px; }
+  #history details { border-top: 1px dashed #cdbbae; padding: 12px 0; }
+  #history summary { cursor: pointer; overflow-wrap: anywhere; font: bold 18px/1.6 var(--letter); }
+  #history small { display: block; color: #72534b; font: 13px/1.6 "Microsoft YaHei", sans-serif; }
+  #history dl { margin: 4px 0 12px; }
+  #history .actions { margin-top: 10px; }
+  button:disabled { cursor: default; opacity: .55; }
+  .actions button:hover:enabled, #states button:hover { filter: brightness(.95); }
+  #report, #notice { background: #f5e4dd; padding: 12px; border-radius: 8px; font-size: 14px; }
+  #report { white-space: pre-wrap; background: #e7ede4; }
+  #notice button { border-bottom: 1px solid; border-radius: 0; margin-left: 8px; padding: 1px; }
+  #feedback:not(:empty) { display: block; margin-top: 10px; }
+  label { display: block; margin: 12px 0; font-weight: 600; }
+  textarea {
+    display: block; width: 100%; padding: 9px; color: #503931;
+    background: #fffdfa; border: 1px solid #d8c4b6; border-radius: 6px;
+    resize: vertical; font: 15px/1.6 "Microsoft YaHei", sans-serif;
+  }
+  #sample { border-top: 1px dashed #cdbbae; margin-top: 15px; }
+  #states button { font-size: 12px; padding: 5px 8px; }
+  @media (max-width: 480px) {
+    main { padding: 32px 16px; }
+    #toggle { font-size: 16px; }
+    h1 { font-size: 21px; }
+    dl { font-size: 17px; }
+    .actions button { padding: 8px 10px; }
+    .status { margin-top: -5px; }
+  }
+  #memory { margin-top:14px; border-top:1px dashed #bda89c; padding:14px 0 }
+  #memory h2 { font: bold 20px var(--letter); margin: 4px 0 10px }
+  #memo, .comparison div { white-space:pre-wrap; overflow-wrap:anywhere; font:15px/1.65 "Microsoft YaHei",sans-serif }
+  #memo { max-height:42vh; overflow:auto; background:#a9bfa426; padding:14px; border-radius:12px; user-select:text }
+  #explanation { white-space: pre-wrap; overflow-wrap:anywhere }
+  .comparison { margin:8px 0; padding:12px; border-radius:10px; background:#c4ac9520 }
+  .comparison div { padding:5px; margin:3px 0; border-radius:6px }
+  .comparison .before { background:#e7959326 }
+  .comparison .after { background:#8cba8c38 }
+  #project { overflow-wrap:anywhere; font-size:13px; opacity:.8 }
+</style>
+</head>
+<body>
+  <header class="toolbar">
+    <button id="toggle" aria-expanded="true" aria-controls="note" title="展开或收起书签">
+      <span class="cat" aria-hidden="true"></span>给明天夹一枚书签
+    </button>
+    <button id="theme">深色模式</button>
+  </header>
+  <main>
+    <div class="note" id="note">
+      <article aria-label="项目书签">
+        <img class="scene" src="rainy-window.png" alt="窗边白猫、樱花和风铃">
+        <div class="content">
+          <div class="status" role="status">
+            <span class="cat" aria-hidden="true"></span>
+            <div><p id="caption">翻找书签中…</p><p id="hint"></p></div>
+          </div>
+          <div id="view">
+            <p id="project"></p>
+            <div class="heading"><h1></h1><time></time></div>
+            <dl>
+              <div><dt>进度</dt><dd></dd></div>
+              <div><dt>待解决</dt><dd></dd></div>
+              <div><dt>下一步</dt><dd></dd></div>
+            </dl>
+            <p id="report" hidden></p>
+            <p id="notice" hidden><span></span><button id="dismiss">知道了</button></p>
+            <div class="actions" id="tools">
+              <button id="edit" disabled>更新书签</button>
+              <button id="smart" disabled>智能更新</button>
+              <button id="versions" disabled>历史书签</button>
+              <button id="resume" class="primary" disabled>从书签继续</button>
+              <button id="daily" disabled>今日总结</button>
+              <button id="context" disabled>跨工具续接</button>
+            </div>
+          </div>
+          <section id="memory" hidden>
+            <h2 id="memoTitle"></h2>
+            <pre id="memo" tabindex="0"></pre>
+            <p id="memoHint"></p>
+            <div class="actions">
+              <button id="return">返回书签</button>
+              <button id="copyMemo">复制内容</button>
+              <button class="primary" id="execute">确认并续接</button>
+            </div>
+          </section>
+          <section id="history" hidden>
+            <h2>历史书签</h2>
+            <p id="historyInfo"></p>
+            <div id="entries"></div>
+            <div class="actions">
+              <button id="back">返回当前书签</button>
+              <button id="newer">上一页</button>
+              <button id="older">下一页</button>
+            </div>
+          </section>
+          <form hidden>
+            <p id="explanation" hidden></p>
+            <label>课题<textarea rows="1" name="课题" required maxlength="8000"></textarea></label>
+            <label>进度<textarea rows="3" name="进度" required maxlength="8000"></textarea></label>
+            <label>待解决<textarea rows="2" name="待解决" required maxlength="8000"></textarea></label>
+            <label>下一步<textarea rows="2" name="下一步" required maxlength="8000"></textarea></label>
+            <div class="actions"><button type="button" id="cancel">取消</button><button class="primary">保存书签</button></div>
+          </form>
+          <output id="feedback" aria-live="polite"></output>
+          <div id="sample" hidden>
+            <p>样式预览 · 请从桌面小猫打开实际项目。</p>
+            <div id="states"></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+<script>
+  const $ = selector => document.querySelector(selector);
+  const sample = location.protocol === 'file:';
+  const captions = {
+    empty: '探出脑袋 · 还没夹书签', saved: '安心打盹 · 已保存', done: '抱着花 · 这一步完成了',
+    blocked: '歪头思考 · 等待解决', stale: '歪头思考 · 进度可能已过期', running: '趴在书上 · 正在续接'
+  };
+  const reminders = {
+    empty: '离开前，记下一件下次能接着做的事。',
+    stale: '项目有变化。请核对下一步，或更新书签。',
+    blocked: '先补齐缺少的条件，再继续这一步。',
+    done: '已整理好更新草稿，点「智能更新」核对下一步。'
+  };
+  const form = $('form');
+  const historyView = $('#history');
+  const memoryView = $('#memory');
+  const target = location.hash.slice(1);
+  let current, busy = false, dismissed = '', page = 1, refreshId = 0;
+  $('#toggle').onclick = () => {
+    $('#note').hidden = !$('#note').hidden;
+    $('#toggle').setAttribute('aria-expanded', String(!$('#note').hidden));
+  };
+  function theme(dark) {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    $('#theme').textContent = dark ? '浅色模式' : '深色模式';
+  }
+  theme(matchMedia('(prefers-color-scheme: dark)').matches);
+  $('#theme').onclick = () => theme(document.documentElement.dataset.theme !== 'dark');
+
+  function render(info) {
+    current = info;
+    const { phase, fields } = info;
+    document.body.dataset.phase = phase;
+    $('#caption').textContent = captions[phase];
+    const hints = [];
+    $('#project').textContent = info.project ? '当前项目 · ' + info.project : '';
+    if (info.commits?.length) hints.push('近期提交 · ' + info.commits[0]);
+    if (info.missing?.length) hints.push('缺少 ' + info.missing.join('、'));
+    if (info.count) hints.push('变动 ' + info.count + ' 项 · ' + info.changed.join('、'));
+    if (info.legacy) hints.push('旧版书签按时间核对，删除的文件可能无法识别。');
+    if (info.partial) hints.push('仅检查部分文件，请核对关键资料。');
+    if (phase === 'running') hints.push('本机 Codex 正在核对并执行当前一步。');
+    if (phase === 'blocked' && !fields['下一步']) hints.push('书签缺少下一步。');
+    if (phase === 'blocked' && !fields['课题']) hints.push('请核对书签的课题字段。');
+    $('#hint').textContent = hints.join(' ');
+    $('h1').textContent = fields['课题'] || info.project;
+    $('time').textContent = (sample ? '示例 · ' : '') + (fields['更新时间']?.replace('T',' ') || '更新时间未记录');
+    $('dl').hidden = phase === 'empty';
+    document.querySelectorAll('#view dd').forEach((node,i) => {
+      node.textContent = fields[['进度','待解决','下一步'][i]] || '待确认';
+    });
+    $('#report').hidden = !info.message;
+    $('#report').textContent = info.message || '';
+    $('#notice').hidden = !reminders[phase] || info.token === dismissed;
+    $('#notice span').textContent = reminders[phase] || '';
+    $('#edit').textContent = phase === 'empty' ? '夹个书签' : '手动编辑';
+    $('#smart').hidden = phase === 'empty';
+    $('#smart').disabled = !info.editable;
+    $('#versions').disabled = phase === 'running';
+    $('#resume').textContent = phase === 'running' ? '续接中…' : !info.hasCodex ? '检查并交接' : phase === 'stale' ? '核对并继续' : '从书签继续';
+    $('#edit').disabled = !info.editable;
+    $('#resume').disabled = !info.canResume;
+    $('#daily').disabled = $('#context').disabled = sample;
+    $('#feedback').textContent = info.error || '';
+    document.title = (reminders[phase] && dismissed !== info.token ? '🐾 ' : '') + captions[phase];
+  }
+  $('#dismiss').onclick = () => { dismissed = current.token; render(current); };
+  async function request(route, payload) {
+    const response = await fetch(route, payload ? {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    } : {cache: 'no-store'});
+    const info = await response.json();
+    if (!response.ok) throw Error(info.error || '请重新打开小猫书签。');
+    return info;
+  }
+  async function refresh() {
+    if (sample || busy || !form.hidden || !historyView.hidden || !memoryView.hidden) return;
+    const id = ++refreshId;
+    try {
+      const data = await request('status');
+      if (id === refreshId && !busy && form.hidden && historyView.hidden &&
+          (data.token !== current?.token || data.phase !== current?.phase || data.hasCodex !== current?.hasCodex ||
+          data.error !== current?.error || $('#edit').disabled !== !data.editable)) render(data);
+    } catch (e) {
+      if (id !== refreshId || busy || !form.hidden || !historyView.hidden) return;
+      $('#feedback').textContent = '读取失败，请重新打开便签。' + e.message;
+      $('#tools').querySelectorAll('button').forEach(button => button.disabled = true);
+    }
+  }
+  async function submit(route, payload) {
+    if (busy) return;
+    busy = true;
+    refreshId++;
+    $('#feedback').textContent = '';
+    document.querySelectorAll('form button, #tools button, #history button').forEach(el => el.disabled = true);
+    try {
+      const info = await request(route, payload);
+      form.hidden = true;
+      historyView.hidden = true;
+      memoryView.hidden = true;
+      $('#view').hidden = false;
+      render(info);
+      if (route === 'save') $('#feedback').textContent = '已保存到当前项目的 BOOKMARK.md。';
+      if (route === 'restore') $('#feedback').textContent = '已恢复选中的书签，原来的版本可在历史中找回。';
+    } catch (e) {
+      if (!memoryView.hidden) {
+        memoryView.hidden = true;
+        $('#view').hidden = false;
+      }
+      if (form.hidden) render(current);
+      $('#feedback').textContent = e.message;
+    } finally {
+      busy = false;
+      document.querySelectorAll('form button, #history button').forEach(el => el.disabled = false);
+    }
+  }
+  function edit(smart) {
+    const fields = smart ? current.draft : current.fields;
+    for (const el of form.querySelectorAll('textarea')) el.value = fields[el.name] || '';
+    form.elements['课题'].value ||= current.project;
+    $('#explanation').hidden = !smart;
+    $('#explanation').textContent = current.phase === 'saved'
+      ? '暂时没有新的续接结果或文件变动。你可以补充进展后保存。'
+      : '已整理草稿。文件变动与提交仅作为线索，请核对后保存。';
+    if (smart) $('#explanation').textContent += '\n' +
+      [current.message, current.changed?.join('、'), ...(current.commits || []),current.gitNote].filter(Boolean).join('\n');
+    $('#view').hidden = true;
+    form.hidden = false;
+    $('#feedback').textContent = '';
+    form.querySelector('textarea').focus();
+  }
+  $('#edit').onclick = () => edit(false);
+  $('#smart').onclick = () => edit(true);
+  $('#cancel').onclick = () => {
+    form.hidden = true;
+    $('#view').hidden = false;
+    $('#feedback').textContent = '';
+    refresh();
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    submit('save', {fields:Object.fromEntries(new FormData(form)), revision:current.revision,
+      token: $('#explanation').hidden ? undefined : current.token});
+  };
+  async function memo(kind) {
+    if (busy || sample) return;
+    busy = true;
+    refreshId++;
+    try {
+      const data = await request('status');
+      render(data);
+      const checking = kind === 'resume';
+      $('#memoTitle').textContent = {daily:'今日工作总结', context:'跨工具续接', resume:'续接前检查'}[kind];
+      $('#memo').textContent = checking ? [data.project, data.fields['课题'], data.fields['下一步'],
+        data.check, data.message, data.changed.join('、'), ...data.commits].filter(Boolean).join('\n\n') : data[kind];
+      $('#memoHint').textContent = checking ?
+        (data.canResume ? '确认后会调用本机 Codex 核对此步骤，可能修改当前项目文件。' : '未启动续接。请返回书签核对。') :
+        '复制前请核对项目名、文件路径和提交信息，留意敏感内容。';
+      if (checking && !data.hasCodex) {
+        $('#memo').textContent = data.context;
+        $('#memoHint').textContent = '未找到 Codex CLI。请核对后复制给其他工具，或继续使用本地书签。';
+      }
+      $('#execute').hidden = !checking || !data.canResume || !data.hasCodex;
+      $('#copyMemo').hidden = checking && data.hasCodex;
+      $('#view').hidden = true;
+      memoryView.hidden = false;
+      $('#memo').scrollTop = 0;
+    } catch(e) { $('#feedback').textContent = e.message; }
+    finally { busy = false; }
+  }
+  for (const kind of ['daily','context','resume']) $('#'+kind).onclick = () => memo(kind);
+  $('#execute').onclick = () => submit('resume', {token:current.token});
+  $('#return').onclick = () => {
+    if (busy) return;
+    memoryView.hidden = true;
+    $('#view').hidden = false;
+    $('#feedback').textContent = '';
+    refresh();
+  };
+  $('#copyMemo').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('#memo').textContent);
+      $('#feedback').textContent = '已复制，可粘贴到其他工具。';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('#memo'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('#feedback').textContent = '已选中内容，请按 Ctrl+C 复制。';
+    }
+  };
+  function entry(item) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    const date = document.createElement('small');
+    summary.textContent = item.fields['课题'] || current.project;
+    date.textContent = item.id
+      ? (item.fields['更新时间'] ? '保存于 ' + item.fields['更新时间'].replace('T', ' ')
+          : '归档于 ' + item.archived.replace('T', ' '))
+      : '当前版本 · ' + (item.fields['更新时间']?.replace('T', ' ') || '更新时间未记录');
+    summary.append(date);
+    const rows = $('#view dl').cloneNode(true);
+    rows.hidden = false;
+    rows.querySelectorAll('dd').forEach((dd,i) => {
+      dd.textContent = item.fields[['进度','待解决','下一步'][i]] || '未记录';
+    });
+    details.append(summary, rows);
+    if (item.id) {
+      const diff = document.createElement('div');
+      diff.className = 'comparison';
+      const changes = Object.entries(item.diff || {});
+      diff.textContent = changes.length ? '此版 → 当前书签' : '与当前书签的四项内容一致';
+      for (const [key, [before, after]] of changes) {
+        const label = document.createElement('strong');
+        label.textContent = key;
+        diff.append(document.createElement('br'), label);
+        for (const [name, text] of [['before','− '+(before || '未记录')],['after','＋ '+(after || '未记录')]]) {
+          const line = document.createElement('div');
+          line.className = name;
+          line.textContent = text;
+          diff.append(line);
+        }
+      }
+      details.append(diff);
+    }
+    if (item.id && current.editable) {
+      const restore = document.createElement('button');
+      restore.textContent = '恢复此版';
+      restore.onclick = () => {
+        if (confirm('将此版设为当前书签？现有书签会收入历史。项目文件保持原样。')) {
+          submit('restore', {version:item.id, revision:current.revision, token:current.token});
+        }
+      };
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      actions.append(restore);
+      details.append(actions);
+    }
+    return details;
+  }
+  async function showHistory(number) {
+    if (busy) return;
+    busy = true;
+    refreshId++;
+    $('#feedback').textContent = '';
+    try {
+      const data = await request('history/' + number);
+      page = data.page;
+      const entries = data.items.map(entry);
+      if (page === 1 && current.revision) entries.unshift(entry(current));
+      $('#entries').replaceChildren(...entries);
+      $('#historyInfo').textContent = (data.total
+        ? '已归档 ' + data.total + ' 版。点开查看详情或恢复。'
+        : '还没有历史版本。下次保存时，会自动保留上一版。') +
+        (data.damaged ? ' 本页有 ' + data.damaged + ' 版无法读取。' : '');
+      $('#newer').hidden = page === 1;
+      $('#older').hidden = !data.more;
+      $('#view').hidden = true;
+      historyView.hidden = false;
+    } catch (e) {
+      $('#feedback').textContent = e.message;
+    } finally {
+      busy = false;
+    }
+  }
+  $('#versions').onclick = () => showHistory(1);
+  $('#newer').onclick = () => showHistory(page - 1);
+  $('#older').onclick = () => showHistory(page + 1);
+  $('#back').onclick = () => {
+    if (busy) return;
+    historyView.hidden = true;
+    $('#view').hidden = false;
+    $('#feedback').textContent = '';
+    refresh();
+  };
+  if (sample) {
+    document.body.style.setProperty('--cats', 'url("../assets/cat-states.png")');
+    document.body.style.setProperty('--sleep', 'url("../assets/sakura-cat.png")');
+    $('link[rel=icon]').href = '../assets/sakura-cat.png';
+    $('#sample').hidden = false;
+    const example = {课题:'长文档问答', 进度:'确定了两种文档切分方案。', 待解决:'两种方案的效果还没比较。',
+                     下一步:'从评测集里挑 5 道跨段落题。', 更新时间:'12 月 10 日 16:20'};
+    $('#view .actions').hidden = true;
+    const copy = document.createElement('div');
+    copy.className = 'actions';
+    for (const command of ['帮我夹个书签','翻到书签','从书签继续']) {
+      const button = document.createElement('button');
+      button.textContent = command;
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(command);
+          $('#feedback').textContent = '已复制「' + command + '」。';
+        } catch {
+          $('#feedback').textContent = '请手动复制「' + command + '」。';
+        }
+      };
+      copy.append(button);
+    }
+    $('#sample').append(Object.assign(document.createElement('p'), {textContent:'复制指令'}), copy);
+    for (const [phase,label] of Object.entries(captions)) {
+      const button = document.createElement('button');
+      button.textContent = label.split(' · ')[0] + (phase === 'stale' ? '（过期）' : '');
+      button.onclick = () => render({phase, token:phase, fields:example});
+      $('#states').append(button);
+      if (phase === 'saved') button.click();
+    }
+  } else {
+    refresh().then(() => {
+      if (!current) return;
+      if (target === 'history') showHistory(1);
+      if (['context','daily','resume'].includes(target)) memo(target);
+      if (['smart','edit'].includes(target) && current.editable) edit(target === 'smart' && !!current.revision);
+    });
+    setInterval(refresh, 5000);
+    window.addEventListener('focus', refresh);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Local project data
+BOOKMARK.md
+.bookmark-history/
+.tomorrow-bookmark.json
+.bookmark-*
+.codex/
+.agents/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+
+# Development and build output
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.idea/
+.vscode/
+.build/
+build/
+dist/
+*.zip
+*.exe
+*.whl
+*.nupkg
+Thumbs.db
+.DS_Store
