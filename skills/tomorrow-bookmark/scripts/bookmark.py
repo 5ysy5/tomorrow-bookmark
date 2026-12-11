@@ -44,7 +44,7 @@ def atomic_write(path, data):
 
 
 def project_key(root):
-    return digest(os.path.normcase(str(root)).encode())[:24]
+    return digest(os.path.normcase(str(root.resolve())).encode())[:24]
 
 
 @contextmanager
@@ -236,6 +236,8 @@ def smart_draft(fields, state, phase, missing, changed):
 
 
 def status(root):
+    # Compare resolved links against the same canonical root, including Windows short paths.
+    root = root.resolve()
     raw, fields, revision = read_book(root)
     state = read_state(root, revision)
     files, partial = scan(root)

@@ -22,6 +22,17 @@ class BookmarkTest(unittest.TestCase):
         self.book = self.root / bookmark.BOOK
         self.fields = {"课题": "项目", "进度": "已选样", "待解决": "待评估", "下一步": "读取[样本](样本.md)"}
 
+    def test_missing_input_through_project_alias(self):
+        nested = self.root / "subdir"
+        nested.mkdir()
+        alias = nested / ".."
+        bookmark.save(self.root, self.fields, "")
+        info = bookmark.status(alias)
+        self.assertEqual(info["missing"], ["样本.md"])
+        self.assertEqual(info["phase"], "blocked")
+        self.assertFalse(info["canResume"])
+        self.assertEqual(bookmark.project_key(alias), bookmark.project_key(self.root))
+
     def test_state_and_versions(self):
         self.assertEqual(bookmark.status(self.root)["phase"], "empty")
         bookmark.save(self.root, self.fields, "")
